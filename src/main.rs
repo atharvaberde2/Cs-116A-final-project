@@ -153,9 +153,11 @@ fn color(ray: &Ray, scene: &Scene, lights: &[Light]) -> Vec3 {
 fn main(){
     let scene = pool_table::build_pool_table();
     println!("Number of shapes: {}", scene.shapes.len());
+
+    let ball_center = Vec3::new(-0.1, 0.028575, -0.1);
     let camera = Camera::new(
-        Vec3::new(1.65, 1.45, 3.15),
-        Vec3::new(0.0, -0.25, 0.0),
+        Vec3::new(-0.1, 0.108575, -0.15),
+        Vec3::new(-0.2, 0.028575, -0.3),
         Vec3::new(0.0, 1.0, 0.0),
         42.0,
         WIDTH as f32 / HEIGHT as f32,
@@ -186,6 +188,6 @@ fn main(){
             film.set_pixel(i, j, pixel_color);
         }
     }
-    film.save_to_png("pool_table_scene.png");
+    film.save_to_png("after_smooth_mesh_shading.png");
 }
 

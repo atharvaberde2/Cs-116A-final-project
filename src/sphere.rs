@@ -40,7 +40,7 @@ impl Shape for Sphere {
 
         let hit_point = local_origin + local_direction * t;
         let point = self.transform.to_matrix().transform_point3(hit_point);
-        let normal = (inv_transform.transform_vector3(hit_point)).normalize();
+        let normal = (inv_transform.transpose().transform_vector3(hit_point)).normalize();
 
         Some(HitRecord {
             point,
