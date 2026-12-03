@@ -46,7 +46,10 @@ fn wall() -> Material {
 }
 
 fn ball_material(color: Vec3) -> Material {
-    Material::new(color, Vec3::new(0.9, 0.9, 0.9), 32.0)
+    let mut material = Material::new(color, Vec3::new(0.9, 0.9, 0.9), 32.0);
+    material.reflectivity = 0.25;
+    material.roughness = 0.15;
+    material
 }
 
 pub fn build_pool_table() -> Scene {

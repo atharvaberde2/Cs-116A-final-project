@@ -4,12 +4,14 @@ use glam::Vec3;
 pub struct Material {
     pub diffuse_color: Vec3,
     pub specular_color: Vec3,
-    pub phong_coefficient: f32
+    pub phong_coefficient: f32,
+    pub reflectivity: f32,
+    pub roughness: f32,
 }
 
 impl Material {
     pub fn new(diffuse_color: Vec3, specular_color: Vec3, phong_coefficient: f32) -> Self {
-        Material { diffuse_color, specular_color, phong_coefficient }
+        Material { diffuse_color, specular_color, phong_coefficient, reflectivity: 0.0, roughness: 0.0 }
     }
 
     pub fn shade(&self, normal: Vec3, light_dir: Vec3, view_dir: Vec3, light_intensity: f32) -> Vec3 {
@@ -39,6 +41,8 @@ impl Default for Material {
             diffuse_color: Vec3::new(0.8, 0.8, 0.8),
             specular_color: Vec3::new(1.0, 1.0, 1.0),
             phong_coefficient: 32.0,
+            reflectivity: 0.0,
+            roughness: 0.0,
         }
     }
 }
