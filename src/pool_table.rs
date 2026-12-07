@@ -46,7 +46,10 @@ fn wall() -> Material {
 }
 
 fn ball_material(color: Vec3) -> Material {
-    Material::new(color, Vec3::new(0.9, 0.9, 0.9), 32.0)
+    let mut material = Material::new(color, Vec3::new(0.4, 0.4, 0.4), 32.0,);
+    material.reflectivity = 0.60;
+    material.roughness = 0.08;
+    material
 }
 
 pub fn build_pool_table() -> Scene {
@@ -222,16 +225,16 @@ pub fn build_pool_table() -> Scene {
         Vec3::new(1.0, 1.0, 1.0), // White
     ];
 
-    //make it very scattered across the table
+    
     let ball_positions = [
-        [-0.2, BALL_RADIUS, -0.3],
-        [0.2, BALL_RADIUS, -0.3],
-        [-0.1, BALL_RADIUS, 0.1],
-        [0.1, BALL_RADIUS, 0.1],
-        [-0.15, BALL_RADIUS, 0.25],
-        [0.15, BALL_RADIUS, 0.25],
-        [0.0, BALL_RADIUS, 0.4],
-    ];
+    [-0.20, BALL_RADIUS, -0.30],
+    [-0.12, BALL_RADIUS, -0.30],
+    [-0.16, BALL_RADIUS, -0.38],
+    [-0.04, BALL_RADIUS, -0.30],
+    [-0.24, BALL_RADIUS, -0.38],
+    [-0.08, BALL_RADIUS, -0.40],
+    [-0.16, BALL_RADIUS, -0.22],
+];
 
     for (i, position) in ball_positions.iter().enumerate() {
         let material = ball_material(ball_colors[i % ball_colors.len()]);
