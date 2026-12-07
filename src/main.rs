@@ -22,10 +22,10 @@ const BackgroundColor: Vec3 = Vec3::new(0.2, 0.4, 0.8);
 const AMBIENT: Vec3 = Vec3::new(0.5, 0.5, 0.5);
 const Subdivisions: usize = 4;
 const LIGHT_SUBDIVISIONS: usize = 2;
-const DEPTH_OF_FIELD: bool = false;
+const DEPTH_OF_FIELD: bool = true;
 const APERTURE: f32 = 0.02;
 const MAX_DEPTH: usize = 1;
-const GLOSSY_REFLECTION: bool = false;
+const GLOSSY_REFLECTION: bool = true;
 
 pub struct Camera {
     pub eye: Vec3,
@@ -271,6 +271,6 @@ fn main(){
             film.set_pixel(i, j, pixel_color);
         }
     }
-    film.save_to_png("before_glossy_reflection.png");
+    film.save_to_png("after_glossy_reflection.png");
 }
 
