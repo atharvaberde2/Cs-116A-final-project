@@ -7,6 +7,7 @@ use crate::material::Material;
 use crate::plane::Plane;
 use crate::disc::Disc;
 use crate::scene::Scene;
+use crate::sphere::Sphere;
 
 pub const POOL_TABLE_WIDTH: f32 = 0.64;
 pub const POOL_TABLE_HEIGHT: f32 = 1.27;
@@ -17,10 +18,11 @@ pub const POOL_TABLE_RAIL_HEIGHT: f32 = 0.045;
 pub const POOL_TABLE_POCKET_RADIUS: f32 = 0.05;
 pub const POOL_TABLE_POCKET_DEPTH: f32 = 0.1;
 pub const BALL_RADIUS: f32 = 0.028575;
+const SMOOTH_NORMALS: bool = true; // Set to true for smooth shading, false for flat shading
 
 // Create a pool table scene with cushions, rails, pockets, and a floor.
 fn feeling() -> Material {
-    Material::new(Vec3::new(0.0, 0.5, 0.0), Vec3::new(0.9, 0.9, 0.9), 32.0)
+    Material::new(Vec3::new(0.02, 0.25, 0.08), Vec3::new(0.02, 0.02, 0.02), 32.0)
 }
 
 fn cushion() -> Material {
@@ -40,7 +42,11 @@ fn floor() -> Material {
 }
 
 fn wall() -> Material {
-    Material::new(Vec3::new(0.5, 0.5, 0.5), Vec3::new(0.9, 0.9, 0.9), 32.0)
+    Material::new(Vec3::new(0.5, 0.5, 0.5), Vec3::new(0.9, 0.9, 0.9), 132.0)
+}
+
+fn ball_material(color: Vec3) -> Material {
+    Material::new(color, Vec3::new(0.9, 0.9, 0.9), 32.0)
 }
 
 pub fn build_pool_table() -> Scene {
@@ -204,6 +210,43 @@ pub fn build_pool_table() -> Scene {
         let pocket = Disc::new(pocket_material.clone(), transform);
         scene.add_shape(Box::new(pocket));
     }
+
+    // Add balls (spheres)
+    let ball_colors = [
+        Vec3::new(1.0, 1.0, 0.0), // Yellow
+        Vec3::new(0.0, 0.0, 1.0), // Blue
+        Vec3::new(1.0, 0.0, 0.0), // Red
+        Vec3::new(0.5, 0.0, 0.5), // Purple
+        Vec3::new(1.0, 0.5, 0.0), // Orange
+        Vec3::new(0.0, 1.0, 0.0), // Green
+        Vec3::new(1.0, 1.0, 1.0), // White
+    ];
+
+    //make it very scattered across the table
+    let ball_positions = [
+        [-0.2, BALL_RADIUS, -0.3],
+        [0.2, BALL_RADIUS, -0.3],
+        [-0.1, BALL_RADIUS, 0.1],
+        [0.1, BALL_RADIUS, 0.1],
+        [-0.15, BALL_RADIUS, 0.25],
+        [0.15, BALL_RADIUS, 0.25],
+        [0.0, BALL_RADIUS, 0.4],
+    ];
+
+    for (i, position) in ball_positions.iter().enumerate() {
+        let material = ball_material(ball_colors[i % ball_colors.len()]);
+        if i ==0{
+            let center = Vec3::new(position[0], position[1], position[2]);
+            let radius = BALL_RADIUS;
+            let ball_mesh = Mesh::new_sphere_mesh(center, radius, 12, material.clone(), SMOOTH_NORMALS);
+            scene.add_shape(Box::new(ball_mesh));
+        } else {
+            let transform = Transform::new(*position, [0.0, 0.0, 0.0], [BALL_RADIUS, BALL_RADIUS, BALL_RADIUS]);
+            let ball = Sphere::new(material.clone(), transform);
+            scene.add_shape(Box::new(ball));
+        }
+    }
+
     //large grey floor beneath the table
     let floor_transform = Transform::new([0.0, -0.76, 0.0], [0.0, 0.0, 0.0], [10.0, 1.0, 10.0]);
     let floor = Plane::new(floor(), floor_transform);
