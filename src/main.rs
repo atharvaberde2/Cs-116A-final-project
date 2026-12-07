@@ -25,7 +25,7 @@ const LIGHT_SUBDIVISIONS: usize = 2;
 const DEPTH_OF_FIELD: bool = false;
 const APERTURE: f32 = 0.02;
 const MAX_DEPTH: usize = 1;
-const GLOSSY_REFLECTION: bool = true;
+const GLOSSY_REFLECTION: bool = false;
 
 pub struct Camera {
     pub eye: Vec3,
@@ -230,27 +230,27 @@ fn main(){
     let scene = pool_table::build_pool_table();
     println!("Number of shapes: {}", scene.shapes.len());
 
-    let eye = Vec3::new(-0.1, 0.108575, -0.15);
-    let look_at = Vec3::new(-0.2, 0.028575, -0.3);
-    let focus_target = Vec3::new(-0.2, 0.028575, -0.3);
+    let eye = Vec3::new(-0.10, 0.15, -0.05);
+    let look_at = Vec3::new(-0.20, 0.028575, -0.30);
+    let focus_target = look_at;
     let forward = (look_at - eye).normalize();
     let focus_dist = (focus_target - eye).dot(forward);
     let camera = Camera::new(eye, look_at, Vec3::Y, 45.0, WIDTH as f32 / HEIGHT as f32, APERTURE, focus_dist);
 
     let light = vec![
-        Light {
-            position: Vec3::new(0.0, 2.4, 0.0),
-            intensity: Vec3::new(1.3, 1.3, 1.25),
-            width: 0.9,
-            height: 1.2,
-        },
-        Light {
-            position: Vec3::new(1.8, 1.8, 2.2),
-            intensity: Vec3::new(0.45, 0.5, 0.5),
-            width: 0.5,
-            height: 0.5,
-        },
-    ];
+    Light {
+        position: Vec3::new(0.0, 2.4, 0.0),
+        intensity: Vec3::new(1.3, 1.3, 1.25),
+        width: 0.9,
+        height: 1.2,
+    },
+    Light {
+        position: Vec3::new(1.8, 1.8, 2.2),
+        intensity: Vec3::new(0.45, 0.5, 0.5),
+        width: 0.5,
+        height: 0.5,
+    },
+];
 
     let mut film = Film::new(WIDTH, HEIGHT);
     let mut rng = rand::thread_rng();
@@ -271,6 +271,6 @@ fn main(){
             film.set_pixel(i, j, pixel_color);
         }
     }
-    film.save_to_png("with_glossy_reflection.png");
+    film.save_to_png("before_glossy_reflection.png");
 }
 
