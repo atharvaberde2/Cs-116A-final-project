@@ -4,15 +4,21 @@ use crate::shape::{Shape, HitRecord};
 use crate::ray::Ray;
 use crate::transform::Transform;
 use crate::material::Material;
+use std::f32::consts::PI;
 
 
 const EPSILON: f32 = 1e-6;
+const DET_A_THRESHOLD: f32 = 1e-9;
 
 pub struct Triangle {
     pub a: Vec3,
     pub b: Vec3,
     pub c: Vec3,
-    pub normal: Vec3
+    pub normal: Vec3,
+
+    pub normal_a: Vec3,
+    pub normal_b: Vec3,
+    pub normal_c: Vec3
 }
 
 impl Triangle {
@@ -20,11 +26,11 @@ impl Triangle {
         let ab = b - a;
         let ac = c - a;
         let normal = ab.cross(ac).normalize();
-        Triangle { a, b, c, normal }
+        Triangle { a, b, c, normal, normal_a: normal, normal_b: normal, normal_c: normal }
     }
 
     //cramers rule
-    pub fn intersect(&self, ray: &Ray) -> Option<f32> {
+    pub fn intersect(&self, ray: &Ray) -> Option<(f32, f32, f32)> {
         let d = ray.direction;
         let e = ray.origin;
 
@@ -33,7 +39,7 @@ impl Triangle {
         let a_minus_e = self.a - e;
 
         let det_a = a_minus_b.cross(a_minus_c).dot(d);
-        if det_a.abs() < EPSILON {
+        if det_a.abs() < DET_A_THRESHOLD {
             return None; // Ray is parallel to the triangle
         }
 
@@ -52,7 +58,7 @@ impl Triangle {
             return None; // Intersection is behind the ray origin
         }
 
-        Some(t)
+        Some((t, beta, gamma))
     }
 }
 
@@ -64,7 +70,7 @@ pub struct Mesh {
 
 impl Mesh {
     pub fn new(triangles: Vec<Triangle>, material: Material) -> Self {
-        let transform = Transform::new([0.0, 0.0, 0.0], [1.0, 1.0, 1.0], [0.0, 0.0, 0.0]);
+        let transform = Transform::new([0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]);
         Mesh { triangles, material, transform }
     }
 }
@@ -118,7 +124,7 @@ pub fn new_quad(x0: f32, x1: f32, y: f32, z0: f32, z1: f32) -> Mesh {
     Mesh {
         triangles,
         material: Material::default(),
-        transform: Transform::new([0.0, 0.0, 0.0], [1.0, 1.0, 1.0], [0.0, 0.0, 0.0]),
+        transform: Transform::new([0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]),
     }
 }
 
@@ -127,13 +133,15 @@ impl Shape for Mesh {
         let mut closest_hit: Option<HitRecord> = None;
         let mut closest_t = f32::INFINITY;
         for triangle in &self.triangles {
-            if let Some(t) = triangle.intersect(ray) {
+            if let Some((t, beta, gamma)) = triangle.intersect(ray) {
                 if t < closest_t {
                     closest_t = t;
                     let hit_point = ray.origin + ray.direction * t;
+                    let alpha = 1.0 - beta - gamma;
+                    let interpolated_normal = (triangle.normal_a * alpha + triangle.normal_b * beta + triangle.normal_c * gamma).normalize();
                     closest_hit = Some(HitRecord {
                         point: hit_point,
-                        normal: triangle.normal,
+                        normal: interpolated_normal,
                         t,
                         material: self.material.clone(),
                         transform: self.transform.clone(),
@@ -144,6 +152,8 @@ impl Shape for Mesh {
         closest_hit
     }
 
+
+
     fn transform(&self) -> &Transform {
         &self.transform
     }
@@ -153,3 +163,66 @@ impl Shape for Mesh {
     }
 }
 
+impl Mesh {
+    fn sphere_vertex(center: Vec3, radius: f32, theta: f32, phi: f32) -> Vec3 {
+        let x = center.x + radius * phi.cos() * theta.sin();
+        let y = center.y + radius * theta.cos();
+        let z = center.z + radius * phi.sin() * theta.sin();
+        Vec3::new(x, y, z)
+    }
+
+    fn sphere_triangle(center: Vec3, radius: f32, theta1: f32, phi1: f32, theta2: f32, phi2: f32, smooth_normals: bool) -> Triangle {
+        let mut triangle = Triangle::new(
+            Self::sphere_vertex(center, radius, theta1, phi1),
+            Self::sphere_vertex(center, radius, theta2, phi2),
+            Self::sphere_vertex(center, radius, theta2, phi1),
+        );
+        if smooth_normals {
+            triangle.normal_a = (triangle.a - center).normalize();
+            triangle.normal_b = (triangle.b - center).normalize();
+            triangle.normal_c = (triangle.c - center).normalize();
+        }
+
+        triangle
+    }
+
+    pub fn new_sphere_mesh(center: Vec3, radius: f32, segments: usize, material: Material, smooth_normals: bool) -> Mesh {
+        let mut triangles = Vec::new();
+        for i in 0..segments {
+            let theta1 = i as f32 * PI / segments as f32;
+            let theta2 = (i + 1) as f32 * PI / segments as f32;
+            for j in 0..segments {
+                let phi1 = j as f32 * 2.0 * PI / segments as f32;
+                let phi2 = (j + 1) as f32 * 2.0 * PI / segments as f32;
+
+                let a = Self::sphere_vertex(center, radius, theta1, phi1);
+                let b = Self::sphere_vertex(center, radius, theta2, phi1);
+                let c = Self::sphere_vertex(center, radius, theta2, phi2);
+                let d = Self::sphere_vertex(center, radius, theta1, phi2);
+
+                if i != 0 {
+                    let mut triangle1 = Triangle::new(a, d, c);
+                    if smooth_normals {
+                        triangle1.normal_a = (triangle1.a - center).normalize();
+                        triangle1.normal_b = (triangle1.b - center).normalize();
+                        triangle1.normal_c = (triangle1.c - center).normalize();
+                    }
+                    triangles.push(triangle1);
+                }
+                    if i != segments - 1 {
+                        let mut triangle2 = Triangle::new(a, c, b);
+                        if smooth_normals {
+                            triangle2.normal_a = (triangle2.a - center).normalize();
+                            triangle2.normal_b = (triangle2.b - center).normalize();
+                            triangle2.normal_c = (triangle2.c - center).normalize();
+                        }
+                        triangles.push(triangle2);
+                    }
+                }
+        }
+
+        Mesh::new(triangles, material)
+        
+        
+    }
+}
