@@ -57,6 +57,7 @@ The project builds on the following CS 116A lectures:
 
 ### Bug Image
 ![Bug Image](bug_image.png)
+
 This image was upside down because the image and camera coordinate systems have opposite vertical directions. To fix this, we do 1.0 - v to match vertical camera coordinates. 
 
 
