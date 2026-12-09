@@ -16,16 +16,22 @@ use crate::shape::{Shape, HitRecord};
 use crate::ray::Ray;
 use crate::scene::Scene;  
 
-const WIDTH: usize = 200;
-const HEIGHT: usize = 150;
+const WIDTH: usize = 400;
+const HEIGHT: usize = 300;
 const BackgroundColor: Vec3 = Vec3::new(0.2, 0.4, 0.8);
 const AMBIENT: Vec3 = Vec3::new(0.5, 0.5, 0.5);
-const Subdivisions: usize = 4;
-const LIGHT_SUBDIVISIONS: usize = 2;
-const DEPTH_OF_FIELD: bool = true;
-const APERTURE: f32 = 0.02;
+const APERTURE: f32 = 0.01;
 const MAX_DEPTH: usize = 1;
-const GLOSSY_REFLECTION: bool = true;
+
+
+#[derive(Clone, Copy)]
+struct RenderSettings {
+    smooth_normals: bool,
+    jittered_sampling: bool,
+    soft_shadows: bool,
+    depth_of_field: bool,
+    glossy_reflection: bool,
+}
 
 pub struct Camera {
     pub eye: Vec3,
@@ -76,8 +82,9 @@ impl Camera {
 
 
 
-    pub fn get_ray(&self, s: f32, t: f32, rng: &mut rand::rngs::ThreadRng) -> Ray {
-        let offset = if DEPTH_OF_FIELD {
+
+    pub fn get_ray(&self, s: f32, t: f32, rng: &mut rand::rngs::ThreadRng, depth_of_field: bool) -> Ray {
+        let offset = if depth_of_field {
             self.sample_lens(rng)
         } else {
             Vec3::ZERO
@@ -140,11 +147,11 @@ pub struct Light {
     pub height: f32,
 }
 
-fn sample_light(light: &Light,x: f32, z: f32, rng: &mut rand::rngs::ThreadRng) -> Vec3 {
+fn sample_light(light: &Light,x: f32, z: f32, rng: &mut rand::rngs::ThreadRng, light_subdivisions: usize) -> Vec3 {
     let rx = rng.gen_range(0.0..1.0);
     let rz = rng.gen_range(0.0..1.0);
-    let u = (x + rx) / LIGHT_SUBDIVISIONS as f32;
-    let v = (z + rz) / LIGHT_SUBDIVISIONS as f32;
+    let u = (x + rx) / light_subdivisions as f32;
+    let v = (z + rz) / light_subdivisions as f32;
     let sampled_x = light.position.x - light.width / 2.0 + u * light.width;
     let sampled_z = light.position.z - light.height / 2.0 + v * light.height;
     Vec3::new(sampled_x, light.position.y, sampled_z)
@@ -167,7 +174,7 @@ fn in_shadow(point: Vec3, light: Vec3, scene: &Scene) -> bool {
     false // Point is not in shadow
 }
 
-fn glossy_reflection(ray: &Ray, hit: &HitRecord, scene: &Scene, lights: &[Light], rng: &mut rand::rngs::ThreadRng, depth: usize) -> Vec3 {
+fn glossy_reflection(ray: &Ray, hit: &HitRecord, scene: &Scene, lights: &[Light], rng: &mut rand::rngs::ThreadRng, depth: usize, settings: RenderSettings) -> Vec3 {
     let normal = hit.normal;
     let reflect_dir = ray.direction - 2.0 * ray.direction.dot(normal) * normal;
     let roughness = hit.material.roughness;
@@ -183,21 +190,26 @@ fn glossy_reflection(ray: &Ray, hit: &HitRecord, scene: &Scene, lights: &[Light]
     }
     let glossy_ray = Ray::new(hit.point + glossy_dir * 1e-3, glossy_dir);
     if depth < MAX_DEPTH {
-        color(&glossy_ray, scene, lights, rng, depth + 1)
+        color(&glossy_ray, scene, lights, rng, depth + 1, settings)
     } else {
         Vec3::ZERO
     }
 }
 
-fn color(ray: &Ray, scene: &Scene, lights: &[Light], rng: &mut rand::rngs::ThreadRng, depth: usize) -> Vec3 {
+fn color(ray: &Ray, scene: &Scene, lights: &[Light], rng: &mut rand::rngs::ThreadRng, depth: usize, settings: RenderSettings) -> Vec3 {
     if let Some(hit) = scene.hit(ray) {
         let mut color = AMBIENT * hit.material.diffuse_color;
+        let light_subdivisions = if settings.soft_shadows { 2 } else { 1 };
 
         for light in lights {
             let mut light_contribution = Vec3::ZERO;
-            for x in 0..LIGHT_SUBDIVISIONS {
-                for z in 0..LIGHT_SUBDIVISIONS {
-                    let sampled_light_pos = sample_light(light, x as f32, z as f32, rng);
+            for x in 0..light_subdivisions {
+                for z in 0..light_subdivisions {
+                    let sampled_light_pos = if settings.soft_shadows {
+                        sample_light(light, x as f32, z as f32, rng, light_subdivisions)
+                    } else {
+                        light.position
+                    };
                     if !in_shadow(hit.point, sampled_light_pos, scene) {
                         let light_dir = (sampled_light_pos - hit.point).normalize();
                         let diffuse_intensity = hit.normal.dot(light_dir).max(0.0);
@@ -210,12 +222,12 @@ fn color(ray: &Ray, scene: &Scene, lights: &[Light], rng: &mut rand::rngs::Threa
                     }
                 }
             }
-            light_contribution /= (LIGHT_SUBDIVISIONS * LIGHT_SUBDIVISIONS) as f32;
+            light_contribution /= (light_subdivisions * light_subdivisions) as f32;
             color += light_contribution;
         }
         
-        if GLOSSY_REFLECTION && hit.material.reflectivity > 0.0 && depth < MAX_DEPTH {
-            let reflection_color = glossy_reflection(ray, &hit, scene, lights, rng, depth);
+        if settings.glossy_reflection && hit.material.reflectivity > 0.0 && depth < MAX_DEPTH {
+            let reflection_color = glossy_reflection(ray, &hit, scene, lights, rng, depth, settings);
             let reflectivity_hit = hit.material.reflectivity;
             color = color * (1.0 - reflectivity_hit) + reflection_color * reflectivity_hit;
         }
@@ -226,16 +238,15 @@ fn color(ray: &Ray, scene: &Scene, lights: &[Light], rng: &mut rand::rngs::Threa
     }
 }
 
-fn main(){
-    let scene = pool_table::build_pool_table();
-    println!("Number of shapes: {}", scene.shapes.len());
+fn render(settings: RenderSettings,filename: &str) {
+    let scene = pool_table::build_pool_table(settings.smooth_normals);
 
-    let eye = Vec3::new(-0.10, 0.15, -0.05);
+    let eye = Vec3::new(-0.10, 0.18, 0.02);
     let look_at = Vec3::new(-0.20, 0.028575, -0.30);
     let focus_target = look_at;
     let forward = (look_at - eye).normalize();
     let focus_dist = (focus_target - eye).dot(forward);
-    let camera = Camera::new(eye, look_at, Vec3::Y, 45.0, WIDTH as f32 / HEIGHT as f32, APERTURE, focus_dist);
+    let camera = Camera::new(eye, look_at, Vec3::Y, 55.0, WIDTH as f32 / HEIGHT as f32, APERTURE, focus_dist);
 
     let light = vec![
     Light {
@@ -253,24 +264,84 @@ fn main(){
 ];
 
     let mut film = Film::new(WIDTH, HEIGHT);
+    let subdivisions = if settings.jittered_sampling { 4} else { 1 };
     let mut rng = rand::thread_rng();
-    for j in 0..HEIGHT {
-        for i in 0..WIDTH {
-           let mut pixel_color = Vec3::ZERO;
-            for y in 0..Subdivisions {
-                for x in 0..Subdivisions {
-                    let rx = rng.gen_range(0.0..1.0);
-                    let ry = rng.gen_range(0.0..1.0);
-                    let u = (i as f32 + (x as f32 + rx) / Subdivisions as f32) / WIDTH as f32;
-                    let v = 1.0 - (j as f32 + (y as f32 + ry) / Subdivisions as f32) / HEIGHT as f32;
-                    let ray = camera.get_ray(u, v, &mut rng);
-                    pixel_color += color(&ray, &scene, &light, &mut rng, 0);
+    println!("Rendering {} with settings: smooth_normals={}, jittered_sampling={}, soft_shadows={}, depth_of_field={}, glossy_reflection={}", filename, settings.smooth_normals, settings.jittered_sampling, settings.soft_shadows, settings.depth_of_field, settings.glossy_reflection);
+    let start = std::time::Instant::now();
+    for y in 0..HEIGHT {
+        for x in 0..WIDTH {
+            let mut pixel_color = Vec3::ZERO;
+            for sub_x in 0..subdivisions {
+                for sub_y in 0..subdivisions {
+                    let rx = if settings.jittered_sampling{
+                        rng.gen::<f32>()
+                    }
+                    else{
+                        0.5
+                    };
+                    let ry = if settings.jittered_sampling{
+                        rng.gen::<f32>()
+                    }
+                    else{
+                        0.5
+                    };
+                    let u = (x as f32 + (sub_x as f32 + rx) / subdivisions as f32) / WIDTH as f32;
+                    let v = 1.0 - (y as f32 + (sub_y as f32 + ry) / subdivisions as f32) / HEIGHT as f32;
+                    let ray = camera.get_ray(u, v, &mut rng, settings.depth_of_field);
+                    pixel_color += color(&ray, &scene, &light, &mut rng, 0, settings);
                 }
             }
-            pixel_color /= (Subdivisions * Subdivisions) as f32;
-            film.set_pixel(i, j, pixel_color);
+            pixel_color /= (subdivisions * subdivisions) as f32;
+            film.set_pixel(x, y, pixel_color);
         }
     }
-    film.save_to_png("after_glossy_reflection.png");
+    let elapsed = start.elapsed();
+    film.save_to_png(filename);
+    println!("Rendering completed in {:.2?} seconds. Saved to {}", elapsed, filename);
+    println!("{:2} s", start.elapsed().as_secs_f32());
+    println!("Resolution: {}x{}", WIDTH, HEIGHT);
+    println!("Settings: smooth_normals={}, jittered_sampling={}, soft_shadows={}, depth_of_field={}, glossy_reflection={}", settings.smooth_normals, settings.jittered_sampling, settings.soft_shadows, settings.depth_of_field, settings.glossy_reflection);
+    println!("Sample subdivisions: {}", subdivisions);
+    println!("Samples per pixel: {}", subdivisions * subdivisions);
+    println!("Samples per light: {}", subdivisions * subdivisions);
+    
+    
+
+    
+}
+
+fn main() {
+    let mut settings = RenderSettings { smooth_normals: false, jittered_sampling: false, soft_shadows: false, depth_of_field: false, glossy_reflection: false };
+
+    loop {
+        println!("1. smooth shading: {}", settings.smooth_normals);
+        println!("2. jittered sampling: {}", settings.jittered_sampling);
+        println!("3. soft shadows: {}", settings.soft_shadows);
+        println!("4. depth of field: {}", settings.depth_of_field);
+        println!("5. glossy reflection: {}", settings.glossy_reflection);
+        println!("6. Render and save image");
+
+        println!("7. Exit");
+        println!("Enter your choice (1-7): ");
+        let mut input = String::new();
+        std::io::stdin().read_line(&mut input).expect("Failed to read line");
+        let choice: u32 = input.trim().parse().expect("Please enter a valid number");
+
+        match choice {
+            1 => settings.smooth_normals = !settings.smooth_normals,
+            2 => settings.jittered_sampling = !settings.jittered_sampling,
+            3 => settings.soft_shadows = !settings.soft_shadows,
+            4 => settings.depth_of_field = !settings.depth_of_field,
+            5 => settings.glossy_reflection = !settings.glossy_reflection,
+            6 => {
+                
+                render(settings, "output.png");
+                break;
+            }
+            7 => break,
+            _ => println!("Invalid choice. Please enter a number between 1 and 7."),
+        }
+
+    }
 }
 

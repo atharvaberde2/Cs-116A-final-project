@@ -18,7 +18,6 @@ pub const POOL_TABLE_RAIL_HEIGHT: f32 = 0.045;
 pub const POOL_TABLE_POCKET_RADIUS: f32 = 0.05;
 pub const POOL_TABLE_POCKET_DEPTH: f32 = 0.1;
 pub const BALL_RADIUS: f32 = 0.028575;
-const SMOOTH_NORMALS: bool = true; // Set to true for smooth shading, false for flat shading
 
 // Create a pool table scene with cushions, rails, pockets, and a floor.
 fn feeling() -> Material {
@@ -52,7 +51,7 @@ fn ball_material(color: Vec3) -> Material {
     material
 }
 
-pub fn build_pool_table() -> Scene {
+pub fn build_pool_table(smooth_normals: bool) -> Scene {
     let mut scene = Scene::new();
 
     // Add the pool table play area (felt surface)
@@ -241,7 +240,7 @@ pub fn build_pool_table() -> Scene {
         if i ==0{
             let center = Vec3::new(position[0], position[1], position[2]);
             let radius = BALL_RADIUS;
-            let ball_mesh = Mesh::new_sphere_mesh(center, radius, 12, material.clone(), SMOOTH_NORMALS);
+            let ball_mesh = Mesh::new_sphere_mesh(center, radius, 12, material.clone(), smooth_normals);
             scene.add_shape(Box::new(ball_mesh));
         } else {
             let transform = Transform::new(*position, [0.0, 0.0, 0.0], [BALL_RADIUS, BALL_RADIUS, BALL_RADIUS]);
@@ -257,3 +256,4 @@ pub fn build_pool_table() -> Scene {
 
     scene
 }
+
