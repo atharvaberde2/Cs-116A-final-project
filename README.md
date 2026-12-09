@@ -85,6 +85,6 @@ Thread Count: 1
 All scene assets are created in Rust, including the pool table, balls, and other objects. Sphere mesh is generated using a custom sphere mesh generator, which uses triangular facets to approximate the surface of a sphere. The pool table and other objects are modeled using basic geometric shapes and transformations, all implemented in Rust.
 
 ## Poster and Video
-![Poster](poster.pdf)
+[Poster](poster.pdf)
 
-![Video]
+[Video]
