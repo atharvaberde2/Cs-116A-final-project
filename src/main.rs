@@ -243,7 +243,21 @@ fn render(settings: RenderSettings,filename: &str) {
 
     let eye = Vec3::new(-0.10, 0.18, 0.02);
     let look_at = Vec3::new(-0.20, 0.028575, -0.30);
-    let focus_target = look_at;
+    let focus_target = if settings.depth_of_field {
+        println!("Select focus target: 1. Pool balls, 2. Backround Rail");
+        let mut input = String::new();
+        std::io::stdin().read_line(&mut input).expect("Failed to read line");
+        match input.trim() {
+            "1" => look_at,
+            "2" => Vec3::new(-0.20, 0.045, -1.27), // Center of Table
+            _ => {
+                println!("Invalid choice, defaulting to Center of Table.");
+                Vec3::new(-0.20, 0.028575, -0.30) // Default to Center of Table
+            }
+        }
+    }else {
+            look_at
+    };
     let forward = (look_at - eye).normalize();
     let focus_dist = (focus_target - eye).dot(forward);
     let camera = Camera::new(eye, look_at, Vec3::Y, 55.0, WIDTH as f32 / HEIGHT as f32, APERTURE, focus_dist);
