@@ -67,11 +67,11 @@ This image was upside down because the image and camera coordinate systems have 
 
 
 ## Demo Instructions
-Run cargo run --release
-Select Options 1-5 to enable or disable individual rendering effects
-Select Option 6 to create the scene using the selected rendering effects
-If depth of field enabled(Option 4), then choose focus target: Pool balls or backround rails
-Select option 7 to exit
+- Run cargo run --release
+- Select Options 1-5 to enable or disable individual rendering effects
+- Select Option 6 to create the scene using the selected rendering effects
+- If depth of field enabled(Option 4), then choose focus target: Pool balls or backround rails
+- Select option 7 to exit
 
 ## Performance Measurement
 Resolution: 400x300
