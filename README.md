@@ -8,17 +8,17 @@ The objective of this project is to extend a Whitted Ray Tracer into a distribut
 
 ## Implemented Techniques
 
--Pool table construction using Ray Tracing
--Triangle mesh Rendering
--Flat and Smooth Shading
--Rectangular area lights and soft shadows
--Jittered supersampling
--Thin-lens depth of field
--Cramers rule
--Barycentric coordinates
--Glossy reflections
+- Pool table construction using Ray Tracing
+- Triangle mesh Rendering
+- Flat and Smooth Shading
+- Rectangular area lights and soft shadows
+- Jittered supersampling
+- Thin-lens depth of field
+- Cramers rule
+- Barycentric coordinates
+- Glossy reflections
 
-# Build and Run
+## Build and Run
 
 Install Rust and Cargo: https://rustup.rs
 git clone https://github.com/atharvaberde2/Cs-116A-final-project.git
@@ -26,27 +26,27 @@ cd CS-116A-final-project
 cargo build --release
 cargo run --release
 
-# Course Lectures
+## Course Lectures
 
 The project builds on the following CS 116A lectures:
--Lecture 11: Meshes
--Lecture 12: Mesh Rendering
--Earlier lectures(Lectures 1-10)
+- Lecture 11: Meshes
+- Lecture 12: Mesh Rendering
+- Earlier lectures(Lectures 1-10)
 
 ## Source Code Technique Identification
 
--'src/main.rs': Jittered supersampling, depth of field, glossy reflection, area lights, and soft shadows
--'src/mesh.rs' : Cramer's rule for ray-triangle intersection, Smooth normals for sphere mesh, and barycentric interpolation of vertex normals for smooth shading. 
--'src/pool_table.rs': This constructs a pool table scene with cushions, rails, pockets, and a floor. It also adds balls with different colors and materials. The scene is returned as a Scene object that can be used for rendering.
--'src/scene.rs': scene intersection and closest hit detection using the hit method
--'src/material.rs' : Material properties: diffuse color, specular color, phong coefficient, reflectivity, roughness.
+- 'src/main.rs': Jittered supersampling, depth of field, glossy reflection, area lights, and soft shadows
+- 'src/mesh.rs' : Cramer's rule for ray-triangle intersection, Smooth normals for sphere mesh, and barycentric interpolation of vertex normals for smooth shading. 
+- 'src/pool_table.rs': This constructs a pool table scene with cushions, rails, pockets, and a floor. It also adds balls with different colors and materials. The scene is returned as a Scene object that can be used for rendering.
+- 'src/scene.rs': scene intersection and closest hit detection using the hit method
+- 'src/material.rs' : Material properties: diffuse color, specular color, phong coefficient, reflectivity, roughness.
 
 
 ## Sources
 
--R. L. Cook, T. Porter, and L. Carpenter. “Distributed Ray Tracing.” in ACM SIGGRAPH Computer Graphics, vol. 18, no. 3, pp. 138–144, 1984. https://doi.org/10.1145/800031.808590
--J. F. Blinn. “Models of Light Reflection for Computer Synthesized Pictures.” in ACM SIGGRAPH Computer Graphics, vol. 11, no. 2, pp. 190–198, 1977. https://doi.org/10.1145/563858.563893
--R. L. Cook. “Stochastic Sampling in Computer Graphics.” in ACM Transactions on Graphics, vol. 5, no. 1, pp. 51–72, 1986. https://dl.acm.org/doi/10.1145/7529.8927
+- R. L. Cook, T. Porter, and L. Carpenter. “Distributed Ray Tracing.” in ACM SIGGRAPH Computer Graphics, vol. 18, no. 3, pp. 138–144, 1984. https://doi.org/10.1145/800031.808590
+- J. F. Blinn. “Models of Light Reflection for Computer Synthesized Pictures.” in ACM SIGGRAPH Computer Graphics, vol. 11, no. 2, pp. 190–198, 1977. https://doi.org/10.1145/563858.563893
+- R. L. Cook. “Stochastic Sampling in Computer Graphics.” in ACM Transactions on Graphics, vol. 5, no. 1, pp. 51–72, 1986. https://dl.acm.org/doi/10.1145/7529.8927
 
 
 ## Rendered Images
@@ -70,6 +70,7 @@ This image was upside down because the image and camera coordinate systems have 
 Run cargo run --release
 Select Options 1-5 to enable or disable individual rendering effects
 Select Option 6 to create the scene using the selected rendering effects
+If depth of field enabled(Option 4), then choose focus target: Pool balls or backround rails
 Select option 7 to exit
 
 ## Performance Measurement
