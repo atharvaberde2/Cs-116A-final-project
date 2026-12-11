@@ -3,9 +3,11 @@ CS 116 A Final Project
 Individual Project
 
 ## Project Overview
+
 The objective of this project is to extend a Whitted Ray Tracer into a distributed Ray Tracer using Rust. A three-dimensional pool table scene is used to demonstrate complex rendering techniques such as smooth shading, jittered supersampling, soft shadows, thin-lens depth of field, and glossy reflections. 
 
 ## Implemented Techniques
+
 -Pool table construction using Ray Tracing
 -Triangle mesh Rendering
 -Flat and Smooth Shading
@@ -17,6 +19,7 @@ The objective of this project is to extend a Whitted Ray Tracer into a distribut
 -Glossy reflections
 
 # Build and Run
+
 Install Rust and Cargo: https://rustup.rs
 git clone https://github.com/atharvaberde2/Cs-116A-final-project.git
 cd CS-116A-final-project
@@ -24,6 +27,7 @@ cargo build --release
 cargo run --release
 
 # Course Lectures
+
 The project builds on the following CS 116A lectures:
 -Lecture 11: Meshes
 -Lecture 12: Mesh Rendering
@@ -39,6 +43,7 @@ The project builds on the following CS 116A lectures:
 
 
 ## Sources
+
 -R. L. Cook, T. Porter, and L. Carpenter. “Distributed Ray Tracing.” in ACM SIGGRAPH Computer Graphics, vol. 18, no. 3, pp. 138–144, 1984. https://doi.org/10.1145/800031.808590
 -J. F. Blinn. “Models of Light Reflection for Computer Synthesized Pictures.” in ACM SIGGRAPH Computer Graphics, vol. 11, no. 2, pp. 190–198, 1977. https://doi.org/10.1145/563858.563893
 -R. L. Cook. “Stochastic Sampling in Computer Graphics.” in ACM Transactions on Graphics, vol. 5, no. 1, pp. 51–72, 1986. https://dl.acm.org/doi/10.1145/7529.8927
@@ -87,4 +92,4 @@ All scene assets are created in Rust, including the pool table, balls, and other
 ## Poster and Video
 [Poster](poster.pdf)
 
-[Video]
+[Video](video.mp4)
