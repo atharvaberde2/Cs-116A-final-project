@@ -20,11 +20,11 @@ The objective of this project is to extend a Whitted Ray Tracer into a distribut
 
 ## Build and Run
 
-Install Rust and Cargo: https://rustup.rs
-git clone https://github.com/atharvaberde2/Cs-116A-final-project.git
-cd CS-116A-final-project
-cargo build --release
-cargo run --release
+ Install Rust and Cargo: https://rustup.rs
+ git clone https://github.com/atharvaberde2/Cs-116A-final-project.git
+ cd CS-116A-final-project
+ cargo build --release
+ cargo run --release
 
 ## Course Lectures
 
